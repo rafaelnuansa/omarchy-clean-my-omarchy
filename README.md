@@ -1,31 +1,39 @@
 # Clean My Omarchy
 
-Ikon di bar Omarchy yang membuka modal untuk membersihkan sistem.
+A bar icon that opens a dialog to clean the system, remove apps and switch to gaming mode. The interface text is in Indonesian.
 
-- **Sampah**: cache lama, tong sampah, cache yay dan pacman, log sistem, paket yatim.
-- **Aplikasi**: daftar paket pacman/AUR dan Flatpak menurut ukuran; "Hapus" membuka terminal untuk konfirmasi.
-- **Performa**: pemakaian memori dan disk, profil daya, mode gaming (dipulihkan saat dimatikan).
+![Preview](preview.png)
 
-## Pasang
+- **Junk**: old cache, trash, yay and pacman caches, system logs, orphan packages (unchecked by default).
+- **Apps**: pacman/AUR and Flatpak apps by size; removal opens a terminal for confirmation.
+- **Performance**: memory and disk usage, power profile, gaming mode (restored when turned off).
 
-    omarchy plugin validate ~/.config/omarchy/plugins/rafael.cleanmyomarchy
-    omarchy-shell shell rescanPlugins
-    omarchy bar put rafael.cleanmyomarchy --section right
+## Install
 
-## Pakai
+    omarchy plugin add https://github.com/rafaelnuansa/omarchy-clean-my-omarchy.git --enable
 
-Klik ikon sapu di bar. `Esc` atau klik di luar kartu untuk menutup.
+## Use
 
-## Dependensi
+Click the broom in the bar. `Esc` or a click outside the dialog closes it.
 
-Omarchy 4.6+, `pacman-contrib` (paccache), `power-profiles-daemon`, polkit. `flatpak` dan `yay` opsional.
+To also list it in the Omarchy menu, add this to `~/.config/omarchy/extensions/omarchy-menu.jsonc`:
 
-## Uji
+    "cleanmyomarchy": {"icon":"󰃢","label":"Clean My Omarchy","action":"omarchy-shell rafael.cleanmyomarchy open"},
+
+## Permissions
+
+Deletes files under your cache and trash directories. Uses `pkexec` (with its password prompt) for pacman cache, journal and orphan cleanup.
+
+## Dependencies
+
+Omarchy 4.6+, `pacman-contrib` (paccache), `power-profiles-daemon`, polkit. `flatpak` and `yay` are optional.
+
+## Test
 
     ./test.sh
 
-## Hapus
+## Remove
 
-Matikan mode gaming dulu, lalu:
+Turn gaming mode off first, then:
 
     omarchy plugin remove rafael.cleanmyomarchy

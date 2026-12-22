@@ -3,9 +3,20 @@
   "id": "rafael.cleanmyomarchy",
   "name": "Clean My Omarchy",
   "version": "1.0.0",
-  "author": "rafael",
+  "author": "rafaelnuansa",
   "description": "Clean junk, remove apps, tune performance and switch to gaming mode",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "BarWidget.qml" },
-  "barWidget": { "displayName": "Clean My Omarchy", "description": "Cleaner, app remover and gaming mode", "category": "Tools", "allowMultiple": false, "defaultSection": "right" }
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Clean My Omarchy",
+    "description": "Cleaner, app remover and gaming mode",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "license": "MIT"
 }
