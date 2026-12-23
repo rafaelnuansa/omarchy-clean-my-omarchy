@@ -22,7 +22,7 @@ To also list it in the Omarchy menu, add this to `~/.config/omarchy/extensions/o
 
 ## Permissions
 
-Deletes files under your cache and trash directories. Uses `pkexec` (with its password prompt) for pacman cache, journal and orphan cleanup.
+Deletes files under `~/.cache` and your trash. `XDG_CACHE_HOME` is ignored on purpose, and nothing is deleted when `~/.cache` is a symlink, belongs to someone else or has a mount inside it. Uses `pkexec` (with its password prompt) for pacman cache, journal and orphan cleanup.
 
 ## Dependencies
 

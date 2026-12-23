@@ -1,12 +1,21 @@
 #!/bin/bash
 # Backend Clean My Omarchy. Output scan/apps dibatasi "|" agar mudah dibaca QML.
 export LC_ALL=C
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
+# Sengaja bukan XDG_CACHE_HOME: nilai yang terlalu luas bisa menghapus data lain
+CACHE="$(realpath -- "$HOME")/.cache"
 TRASH="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/cleanmyomarchy"
+GAMING="$STATE/gaming"
 
+# Folder asli milik sendiri, tanpa mount di dalamnya (-xdev tidak mengenali bind mount)
+cache_ok() {
+  local mounts
+  [[ -d $CACHE && ! -L $CACHE && -O $CACHE ]] || return 1
+  mounts=$(findmnt -lno TARGET) || return 1
+  [[ $'\n'$mounts != *$'\n'"$CACHE/"* ]]
+}
 # File cache yang tidak dibaca/diubah 7 hari; yay dihitung terpisah
-old_cache() { find "$CACHE" -type f ! -path "$CACHE/yay/*" -atime +7 -mtime +7 "$@"; }
+old_cache() { cache_ok && find "$CACHE" -xdev -type f ! -path "$CACHE/yay/*" -atime +7 -mtime +7 "$@"; }
 dir_bytes() { [[ -d $1 ]] && du -sb "$1" 2>/dev/null | cut -f1 || echo 0; }
 to_bytes() { numfmt --from=iec "${1:-0}" 2>/dev/null || echo 0; }
 
@@ -33,16 +42,16 @@ scan() {
   read -r -a t <<<"$(df -B1 --output=size,avail / | tail -1)"
   echo "disk|${t[0]}|${t[1]}"
   echo "profile|$(powerprofilesctl get 2>/dev/null)|"
-  echo "gaming|$([[ -f $STATE/gaming ]] && echo 1 || echo 0)|"
+  echo "gaming|$(gaming_on && echo 1 || echo 0)|"
 }
 
 clean() {
   local id failed=0 orphans
   for id in "$@"; do
     case $id in
-      cache) old_cache -delete 2>/dev/null ;;
+      cache) cache_ok || failed=1; old_cache -delete 2>/dev/null ;;
       trash) gio trash --empty || failed=1 ;;
-      yay) [[ -d $CACHE/yay ]] && { find "$CACHE/yay" -mindepth 1 -delete || failed=1; } ;;
+      yay) [[ -d $CACHE/yay ]] && { cache_ok && find "$CACHE/yay" -xdev -mindepth 1 -delete || failed=1; } ;;
       pacman) pkexec paccache -rk2 || failed=1 ;;
       journal) pkexec journalctl --vacuum-size=100M || failed=1 ;;
       orphans)
@@ -79,27 +88,33 @@ remove() {
 
 dnd() { omarchy-shell notifications isDnd 2>/dev/null; }
 
+# Hanya berkas biasa milik sendiri; tautan, FIFO, dll. diabaikan
+gaming_on() { [[ -f $GAMING && ! -L $GAMING && -O $GAMING ]]; }
+
 gaming() {
-  local profile="" was_dnd="" was_awake=""
+  local tmp profile="" was_dnd="" was_awake=""
   if [[ $1 == on ]]; then
-    [[ -f $STATE/gaming ]] && return 0 # jangan timpa keadaan asli
-    mkdir -p "$STATE"
+    gaming_on && return 0 # jangan timpa keadaan asli
+    mkdir -p "$STATE" && [[ ! -L $STATE && -O $STATE ]] && tmp=$(mktemp "$STATE/.gaming.XXXXXX") || return 1
     profile=$(powerprofilesctl get 2>/dev/null)
     was_dnd=$(dnd)
     [[ -f $HOME/.local/state/omarchy/indicators/stay-awake ]] && was_awake=1
-    printf '%s\n' "$profile" "$was_dnd" "$was_awake" >"$STATE/gaming"
+    printf '%s\n' "$profile" "$was_dnd" "$was_awake" >"$tmp"
+    # ln gagal bila nama itu sudah ada dalam bentuk apa pun, dan tidak mengikuti tautan
+    ln -T -- "$tmp" "$GAMING" || { rm -f -- "$tmp"; return 1; }
+    rm -f -- "$tmp"
     powerprofilesctl set performance 2>/dev/null
     hyprctl eval 'hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } } })' >/dev/null
     [[ $was_dnd == off ]] && omarchy-toggle-notification-silencing
     omarchy-toggle-idle stay-awake >/dev/null
   else
-    [[ -f $STATE/gaming ]] || return 0
-    { read -r profile; read -r was_dnd; read -r was_awake; } <"$STATE/gaming"
+    gaming_on || return 0
+    { read -r profile; read -r was_dnd; read -r was_awake; } <"$GAMING"
     [[ -n $profile ]] && powerprofilesctl set "$profile"
     hyprctl reload >/dev/null
     [[ $was_dnd == off && $(dnd) == on ]] && omarchy-toggle-notification-silencing
     [[ -n $was_awake ]] || omarchy-toggle-idle allow-idle >/dev/null
-    rm -f "$STATE/gaming"
+    rm -f -- "$GAMING"
   fi
 }
 
