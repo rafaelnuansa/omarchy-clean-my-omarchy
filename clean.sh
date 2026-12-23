@@ -7,12 +7,12 @@ TRASH="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/cleanmyomarchy"
 GAMING="$STATE/gaming"
 
-# Folder asli milik sendiri, tanpa mount di dalamnya (-xdev tidak mengenali bind mount)
+# Folder asli milik sendiri, bukan mount dan tanpa mount di dalamnya (-xdev tidak mengenali bind mount)
 cache_ok() {
   local mounts
   [[ -d $CACHE && ! -L $CACHE && -O $CACHE ]] || return 1
   mounts=$(findmnt -lno TARGET) || return 1
-  [[ $'\n'$mounts != *$'\n'"$CACHE/"* ]]
+  [[ $'\n'$mounts$'\n' != *$'\n'"$CACHE"[/$'\n']* ]]
 }
 # File cache yang tidak dibaca/diubah 7 hari; yay dihitung terpisah
 old_cache() { cache_ok && find "$CACHE" -xdev -type f ! -path "$CACHE/yay/*" -atime +7 -mtime +7 "$@"; }

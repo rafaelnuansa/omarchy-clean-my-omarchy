@@ -24,11 +24,14 @@ echo new >$c/app/new
 [[ -d $c/yay && ! -e $c/yay/pkg ]]
 [[ -e $t/luas/penting ]] # XDG_CACHE_HOME tidak pernah dipakai
 
-# mount di dalam cache: tidak ada yang dihapus
+# mount di dalam cache, atau di cache itu sendiri: tidak ada yang dihapus
 if unshare -Urm true 2>/dev/null; then
   old $t/data/penting; old $c/app/old; old $c/yay/pkg; mkdir -p $c/mnt
   unshare -Urm bash -c 'mount --bind "$1" "$2" && ! "$3" clean cache && ! "$3" clean yay' _ $t/data $c/mnt "$clean"
   [[ -e $t/data/penting && -e $c/app/old && -e $c/yay/pkg ]]
+  old $t/data/yay/pkg
+  unshare -Urm bash -c 'mount --bind "$1" "$2" && ! "$3" clean cache && ! "$3" clean yay' _ $t/data $c "$clean"
+  [[ -e $t/data/penting && -e $t/data/yay/pkg ]]
 else
   echo "lewati uji mount: unshare tidak diizinkan"
 fi
